@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Olegovich
+</title>
+
+<!-- Шрифты -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Montserrat:ital,wght@0,400;0,700;1,600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg-dark:#040506;
+    --glass: rgba(0,0,0,0.45);
+    --neon-cyan: #00ffd5;
+    --neon-pink: #ff3cac;
+    --accent: #8ae8ff;
+    --muted: #bdbdbd;
+  }
+
+  /* Reset */
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg-dark);font-family:"Inter",system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+
+  /* Full-screen stage */
+  .stage {
+    position:relative;
+    min-height:100vh;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#fff;
+  }
+
+  /* Realistic background: user's graffiti image, cover + darkness layer + subtle vignette */
+  .bg {
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(180deg, rgba(0,0,0,0.45), rgba(0,0,0,0.7)),
+      url("https://distribution.faceit-cdn.net/images/8bae0fd7-1f62-402f-ad5d-7ced6e4054c8.jpg");
+    background-size:cover; background-position:center;
+    filter: saturate(0.95) contrast(0.9) brightness(0.6);
+    z-index:0;
+  }
+
+  /* wet street reflection subtle layer */
+  .bg::after {
+    content:"";
+    position:absolute; inset:0;
+    background:
+      radial-gradient(40% 40% at 50% 60%, rgba(255,255,255,0.02), transparent 30%),
+      linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.45) 80%);
+    mix-blend-mode: overlay;
+    pointer-events:none;
+  }
+
+  /* Vignette */
+  .vignette {
+    position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(60% 50% at 50% 40%, rgba(0,0,0,0), rgba(0,0,0,0.6) 60%);
+    z-index:1;
+  }
+
+  /* Fog canvas sits above bg but below content */
+  #fogCanvas { position:absolute; inset:0; z-index:2; pointer-events:none; }
+
+  /* Neon particles */
+  .particles {
+    position:absolute; inset:0; z-index:3; pointer-events:none;
+  }
+
+  /* Card container */
+  .card {
+    position:relative;
+    z-index:4;
+    width:min(980px,94%);
+    margin:40px auto;
+    display:grid;
+    grid-template-columns: 220px 1fr;
+    gap:28px;
+    align-items:center;
+    padding:28px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+    border-radius:16px;
+    border: 1px solid rgba(255,255,255,0.04);
+    backdrop-filter: blur(6px) saturate(110%);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+    overflow: hidden;
+  }
+
+  /* left column: avatar + neon frame */
+  .profile {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+    padding:18px 6px;
+  }
+
+  .avatar-wrap{
+    position:relative;
+    width:180px;
+    height:180px;
+    display:flex;
+    align-items:center; justify-content:center;
+  }
+
+  .avatar {
+    width:156px; height:156px; border-radius:50%;
+    background-image: url('https://distribution.faceit-cdn.net/images/8bae0fd7-1f62-402f-ad5d-7ced6e4054c8.jpg'); /* заменяй на свою */
+    background-size:cover; background-position:center;
+    border: 6px solid rgba(255,255,255,0.05);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 40px rgba(0,255,213,0.06);
+    transform: translateY(0);
+    transition: transform .8s cubic-bezier(.2,.9,.3,1);
+  }
+
+  /* Neon ring */
+  .neon-ring {
+    position:absolute;
+    inset: -8px;
+    border-radius:50%;
+    pointer-events:none;
+    box-shadow:
+      0 0 18px rgba(0,255,213,0.06),
+      0 0 40px rgba(255,60,172,0.03),
+      inset 0 0 30px rgba(0,255,213,0.02);
+    background: radial-gradient(circle at 30% 20%, rgba(0,255,213,0.06), transparent 25%);
+    animation: ringFloat 6s ease-in-out infinite;
+    mix-blend-mode: screen;
+  }
+
+  @keyframes ringFloat {
+    0%{ transform: rotate(0deg) scale(1); opacity:0.95}
+    50%{ transform: rotate(6deg) scale(1.02); opacity:1 }
+    100%{ transform: rotate(0deg) scale(1); opacity:0.95}
+  }
+
+  .handle {
+    font-family:'Montserrat',sans-serif;
+    font-weight:700;
+    letter-spacing:0.02em;
+    color:var(--neon-cyan);
+    font-size:22px;
+    text-shadow: 0 6px 18px rgba(0,255,213,0.06);
+  }
+
+  .sub {
+    font-size:13px; color:var(--muted);
+    max-width:170px; text-align:center;
+  }
+
+  /* Right column */
+  .meta {
+    padding:6px 12px 12px 6px;
+    display:flex; flex-direction:column; gap:12px;
+  }
+
+  .title-row {
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+  }
+
+  .title {
+    display:flex; align-items:center; gap:12px;
+  }
+
+  .name {
+    font-family:'Montserrat',sans-serif;
+    font-weight:800;
+    font-size:34px;
+    color: #e6fbff;
+    letter-spacing: -0.01em;
+    line-height:1;
+  }
+
+  .tagline {
+    color:var(--neon-pink);
+    font-weight:600;
+    font-size:13px;
+    padding:6px 10px;
+    border-radius:999px;
+    background: linear-gradient(90deg, rgba(255,60,172,0.08), rgba(0,255,213,0.03));
+    border:1px solid rgba(255,255,255,0.02);
+    backdrop-filter: blur(4px);
+  }
+
+  .bio {
+    font-size:15px;
+    color:#dfeff0;
+    line-height:1.6;
+    background: linear-gradient(180deg, rgba(0,0,0,0.15), rgba(255,255,255,0.01));
+    padding:18px;
+    border-radius:12px;
+    border:1px solid rgba(255,255,255,0.03);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+  }
+
+  /* Additional frames: small cards with stats or links */
+  .grid-small {
+    display:flex; gap:12px; margin-top:6px; flex-wrap:wrap;
+  }
+
+  .small {
+    min-width:140px;
+    padding:12px;
+    border-radius:10px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.03);
+    backdrop-filter: blur(6px);
+  }
+
+  .small h4{ margin:0; font-size:13px; color:var(--muted); }
+  .small p{ margin:6px 0 0; font-weight:700; font-size:18px; color:#fff; }
+
+  /* Controls row */
+  .controls {
+    display:flex; gap:10px; margin-top:6px; align-items:center;
+  }
+
+  .btn {
+    padding:10px 14px; border-radius:10px; font-weight:600; cursor:pointer;
+    border: none; background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    color:#fff; border:1px solid rgba(255,255,255,0.03);
+    transition: transform .12s, box-shadow .12s;
+  }
+  .btn:active{ transform: translateY(2px); }
+  .btn--play{
+    background: linear-gradient(90deg, rgba(0,255,213,0.06), rgba(255,60,172,0.04));
+    box-shadow: 0 8px 28px rgba(0,255,213,0.06);
+    color:#001014;
+    border:1px solid rgba(0,255,213,0.12);
+  }
+
+  /* Footer note */
+  .footer-note{
+    margin-top:14px; font-size:13px; color:var(--muted);
+  }
+
+  /* Responsive */
+  @media (max-width:860px){
+    .card{ grid-template-columns: 1fr; padding:18px; gap:18px; }
+    .avatar-wrap{ margin: 0 auto; }
+    .title { justify-content:center; text-align:center; }
+    .title-row { flex-direction:column; gap:8px; align-items:center; }
+  }
+</style>
+</head>
+
+<body>
+  <div class="stage">
+    <div class="bg"></div>
+    <canvas id="fogCanvas"></canvas>
+    <div class="vignette"></div>
+
+    <div class="card" role="region" aria-label="User profile card">
+      <!-- LEFT: avatar -->
+      <div class="profile">
+        <div class="avatar-wrap" aria-hidden="true">
+          <div class="neon-ring" aria-hidden="true"></div>
+          <div class="avatar" id="avatar"></div>
+        </div>
+        <div class="handle">@Olegovich</div>
+        <div class="sub">Я Никита</div>
+        <div class="controls" style="margin-top:8px">
+          <button class="btn btn--play" id="playToggle" aria-pressed="false">▶︎ Play УННВ</button>
+          <button class="btn" id="muteBtn">Mute</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: meta -->
+      <div class="meta">
+        <div class="title-row">
+          <div class="title">
+            <div class="name">Olegovich</div>
+            <div style="width:6px"></div>
+            <div class="tagline">Тот самый Никита с твоего двора</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:13px;color:var(--muted)">Location</div>
+            <div style="font-weight:700">Samara</div>
+          </div>
+        </div>
+
+        <div class="bio">
+          <p><strong>О себе.</strong> В моей крови только одно - Мвидео</p>
+        </div>
+
+        <div class="grid-small" aria-hidden="false">
+          <div class="small">
+            <h4>Рейтинг</h4>
+            <p>1</p>
+          </div>
+          <div class="small">
+            <h4>Подписчики</h4>
+            <p>1</p>
+          </div>
+          <div class="small">
+            <h4>Треки</h4>
+            <p>0</p>
+          </div>
+        </div>
+
+        <div class="footer-note">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div style="display:flex;gap:8px;">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden iframe player (SoundCloud) -->
+    <!-- Автовоспроизведение: параметр auto_play=true, но браузер может блокировать автоплей -->
+    <iframe id="scPlayer" width="100%" height="120" scrolling="no" frameborder="no"
+      allow="autoplay"
+      src="https://rus.hitmotop.com/get/music/20210321/UNNV_-_Lunnaya_sonata_72865851.mp3"
+      style="position:fixed;left:12px;bottom:12px;width:360px;height:72px;border-radius:12px;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,0.6)">
+    </iframe>
+
+  </div>
+
+<script>
+/* ------------- Fog particles on canvas ------------- */
+const canvas = document.getElementById('fogCanvas');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+const fogParticles = [];
+const FP_COUNT = Math.round((W*H)/12000);
+
+function rand(min,max){return Math.random()*(max-min)+min}
+function initFog(){
+  fogParticles.length = 0;
+  for(let i=0;i<FP_COUNT;i++){
+    fogParticles.push({
+      x: rand(0,W),
+      y: rand(0,H),
+      size: rand(120,420),
+      speed: rand(0.02,0.3),
+      alpha: rand(0.02,0.12),
+      angle: rand(0,Math.PI*2)
+    });
+  }
+}
+function drawFog(){
+  ctx.clearRect(0,0,W,H);
+  for(const p of fogParticles){
+    p.x += Math.cos(p.angle)*p.speed*0.4;
+    p.y -= p.speed*0.15;
+    p.angle += 0.0008;
+    if(p.x>W+200) p.x=-200;
+    if(p.x<-200) p.x=W+200;
+    if(p.y<-300) p.y=H+200;
+
+    const g = ctx.createRadialGradient(p.x,p.y,p.size*0.05,p.x,p.y,p.size);
+    g.addColorStop(0, `rgba(255,255,255,${p.alpha*0.6})`);
+    g.addColorStop(0.4, `rgba(255,255,255,${p.alpha*0.22})`);
+    g.addColorStop(1, `rgba(255,255,255,0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.fillRect(p.x - p.size, p.y - p.size, p.size*2, p.size*2);
+    ctx.fill();
+  }
+  requestAnimationFrame(drawFog);
+}
+
+/* ------------- Neon particles (CSS-like) ------------- */
+function spawnDots(){
+  const container = document.createElement('div');
+  container.className = 'particles';
+  document.querySelector('.stage').appendChild(container);
+  const dots = 24;
+  for(let i=0;i<dots;i++){
+    const el = document.createElement('div');
+    el.style.position='absolute';
+    el.style.left= (Math.random()*100)+'%';
+    el.style.top= (Math.random()*100)+'%';
+    el.style.width = (2+Math.random()*6)+'px';
+    el.style.height = el.style.width;
+    el.style.borderRadius='50%';
+    el.style.opacity = (0.12 + Math.random()*0.24);
+    el.style.boxShadow = `0 0 ${6 + Math.random()*22}px rgba(0,255,213,${0.08 + Math.random()*0.2})`;
+    el.style.transform = `translate(-50%,-50%)`;
+    el.style.pointerEvents='none';
+    container.appendChild(el);
+  }
+}
+
+/* ------------- Resize handling ------------- */
+function onResize(){
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  initFog();
+}
+window.addEventListener('resize', onResize);
+
+/* ------------- Init ------------- */
+initFog();
+drawFog();
+spawnDots();
+
+/* ------------- Avatar hover micro-animation ------------- */
+const avatar = document.getElementById('avatar');
+avatar.addEventListener('mouseenter', ()=> avatar.style.transform = 'translateY(-6px) scale(1.02) rotate(-1deg)');
+avatar.addEventListener('mouseleave', ()=> avatar.style.transform = 'translateY(0) scale(1) rotate(0deg)');
+
+/* ------------- SoundCloud controls ------------- */
+/* We interact with the iframe via postMessage (SoundCloud Widget API) */
+const scIframe = document.getElementById('scPlayer');
+let widget = null;
+let isPlaying = false;
+const playBtn = document.getElementById('playToggle');
+const muteBtn = document.getElementById('muteBtn');
+
+playBtn.addEventListener('click', ()=>{
+  if(!widget) initWidget();
+  if(!isPlaying){
+    widget.play();
+  } else {
+    widget.pause();
+  }
+});
+
+muteBtn.addEventListener('click', ()=>{
+  if(!widget) initWidget();
+  widget.getVolume((v)=>{
+    if(v > 0){
+      widget.setVolume(0);
+      muteBtn.textContent = 'Unmute';
+    } else {
+      widget.setVolume(100);
+      muteBtn.textContent = 'Mute';
+    }
+  });
+});
+
+/* load SoundCloud widget API script dynamically then init */
+function initWidget(){
+  if(widget) return;
+  // Load SDK
+  if(typeof SC === 'undefined'){
+    const s = document.createElement('script');
+    s.src = 'https://w.soundcloud.com/player/api.js';
+    s.onload = ()=> {
+      widget = SC.Widget(scIframe);
+      setupWidget();
+    };
+    document.body.appendChild(s);
+  } else {
+    widget = SC.Widget(scIframe);
+    setupWidget();
+  }
+}
+
+function setupWidget(){
+  if(!widget) return;
+  widget.bind(SC.Widget.Events.PLAY, ()=> {
+    isPlaying = true; playBtn.textContent = '⏸︎ Pause УННВ'; playBtn.setAttribute('aria-pressed','true');
+  });
+  widget.bind(SC.Widget.Events.PAUSE, ()=> {
+    isPlaying = false; playBtn.textContent = '▶︎ Play УННВ'; playBtn.setAttribute('aria-pressed','false');
+  });
+  widget.bind(SC.Widget.Events.FINISH, ()=> {
+    isPlaying = false; playBtn.textContent = '▶︎ Play УННВ';
+  });
+  // Try to set volume gently
+  widget.setVolume(60);
+}
+
+/* Try to init small delay so the iframe is ready for autoplay attempts */
+setTimeout(()=>{ initWidget(); }, 900);
+
+/* ------------- small accessibility: keyboard play/p ------------- */
+window.addEventListener('keydown', (e)=>{
+  if(e.key === ' '){
+    e.preventDefault();
+    playBtn.click();
+  }
+});
+</script>
+</body>
+</html>
